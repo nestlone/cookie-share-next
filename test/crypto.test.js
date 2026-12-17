@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { webcrypto } from "node:crypto";
+import { normalizeSiteStorage } from "../src/site-data/storage.js";
 import { fileURLToPath } from "node:url";
 import { beforeAll, describe, expect, it } from "vitest";
 import { decodeBase64Url, encodeBase64Url } from "../src/crypto/base64url.js";
@@ -97,5 +98,12 @@ describe("extension crypto contract", () => {
     });
     expect(validateBucketDocument(document, "bucketOne").siteStorage).toEqual(document.siteStorage);
     expect(validateBucketDocument({ ...document, siteStorage: undefined }, "bucketOne").siteStorage).toBeUndefined();
+  });
+
+  it("measures saved site storage in UTF-8 bytes", () => {
+    const entries = [["clerk", "state"]];
+    expect(normalizeSiteStorage({ origin: "https://suno.com", localStorage: entries }).localStorage).toEqual(entries);
+    const huge = [["state", "中".repeat(6_000_000)]];
+    expect(() => normalizeSiteStorage({ origin: "https://suno.com", localStorage: huge })).toThrow("localStorage is too large");
   });
 });
