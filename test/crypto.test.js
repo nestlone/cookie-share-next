@@ -100,10 +100,8 @@ describe("extension crypto contract", () => {
     expect(validateBucketDocument({ ...document, siteStorage: undefined }, "bucketOne").siteStorage).toBeUndefined();
   });
 
-  it("measures saved site storage in UTF-8 bytes", () => {
-    const entries = [["clerk", "state"]];
+  it("keeps large site storage entries without a client-side size cap", () => {
+    const entries = [["clerk", "state"], ["state", "x".repeat(3 * 1024 * 1024)]];
     expect(normalizeSiteStorage({ origin: "https://suno.com", localStorage: entries }).localStorage).toEqual(entries);
-    const huge = [["state", "中".repeat(6_000_000)]];
-    expect(() => normalizeSiteStorage({ origin: "https://suno.com", localStorage: huge })).toThrow("localStorage is too large");
   });
 });

@@ -34,10 +34,6 @@ import { createBucketId } from "../shared/id.js";
 import { clearSession, getSettings, saveSession } from "../store/settings.js";
 import { missingOrigins, requireOrigins, restoreOrigins, siteOrigins } from "../shared/permissions.js";
 
-function isStorageLimitError(error) {
-  return error instanceof Error && /^(localStorage|sessionStorage) (is too large|has too many entries)$/.test(error.message);
-}
-
 const DIRECTORY_BUCKET_ID = "vaultindex";
 let directoryMutation = Promise.resolve();
 
@@ -308,19 +304,12 @@ async function handleMessage(message) {
       const id = createBucketId();
       const name = typeof message.name === "string" && message.name.trim() ? message.name.trim() : site.accountName ? `${site.hostname} · ${site.accountName}` : site.hostname;
       const cookies = await captureForUrl(site.url, site.tabId);
-      let siteStorage;
-      let storageSkipped = false;
-      try {
-        siteStorage = await captureSiteStorage(site.tabId, site.url);
-      } catch (error) {
-        if (!isStorageLimitError(error)) throw error;
-        storageSkipped = true;
-      }
+      const siteStorage = await captureSiteStorage(site.tabId, site.url);
       const document = createBucketDocument(id, name, cookies, [site.hostname], siteStorage);
       const envelope = await createAndUnlockBucket(id, document);
       const bucket = await createBucket(settings.serverUrl, settings.token, id, envelope);
       await addDirectoryEntry(settings, document);
-      return { bucket, document, site, storageSkipped };
+      return { bucket, site };
     }
 
     case "site:switch": {
@@ -335,7 +324,7 @@ async function handleMessage(message) {
       const applied = await replaceCookiesForUrl(site.url, document.cookies);
       await replaceSiteStorage(site.tabId, site.url, document.siteStorage);
       await chrome.tabs.reload(site.tabId);
-      return { applied, document, site };
+      return { applied, site };
     }
 
     case "bucket:create": {

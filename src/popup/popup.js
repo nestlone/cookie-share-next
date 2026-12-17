@@ -116,7 +116,7 @@ function renderCurrent({ site, buckets, locked }, vault) {
   search.addEventListener("input", draw);
   const suggested = site.accountName ? `${site.hostname} · ${site.accountName}` : site.hostname;
   app.append(el("div", { className: "toolbar" }, [el("span", { className: `status-chip ${vault.unlocked ? "is-unlocked" : ""}`, text: vault.unlocked ? "保险库已解锁" : "保险库已锁定" }), action(vault.unlocked ? "锁定" : "解锁", async () => { if (vault.unlocked) await send("vault:lock"); else if (!await unlockVault()) return; await refresh(); }, "处理中…", "secondary compact")]),
-    action("保存当前账号", async () => { await requestOrigins(siteOrigins(site.url)); if (!await unlockVault()) return; const saved = await send("site:save-current", { name: suggested, tabId: site.tabId, url: site.url }); await refresh(); viewNotice.hidden = false; viewNotice.className = saved?.storageSkipped ? "notice notice--error" : "notice"; viewNotice.textContent = saved?.storageSkipped ? "当前账号已保存，但该网站本地存储超过限制，本次仅保存了 Cookie；切换时不会恢复本地存储。" : "当前账号已加密保存。"; }, "保存中…"),
+    action("保存当前账号", async () => { await requestOrigins(siteOrigins(site.url)); if (!await unlockVault()) return; await send("site:save-current", { name: suggested, tabId: site.tabId, url: site.url }); await refresh(); viewNotice.hidden = false; viewNotice.className = "notice"; viewNotice.textContent = "当前账号已加密保存。"; }, "保存中…"),
     el("div", { className: "section-title" }, [el("h2", { text: "可切换账号" }), el("span", { text: String(buckets.length) })]),
   );
   if (locked) app.append(el("section", { className: "empty-state" }, [el("h3", { text: "解锁后查看账号" }), el("p", { text: "使用保险库总密码解锁，本地解密你的已保存账号。" }), action("解锁保险库", async () => { if (await unlockVault()) await refresh(); }, "解锁中…")]));

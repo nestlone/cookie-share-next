@@ -1,11 +1,5 @@
-const MAX_STORAGE_ENTRIES = 2000;
-const MAX_STORAGE_BYTES = 16 * 1024 * 1024;
-const encoder = new TextEncoder();
-
 function normalizeEntries(value, label) {
   if (!Array.isArray(value)) throw new Error(`Invalid ${label}`);
-  if (value.length > MAX_STORAGE_ENTRIES) throw new Error(`${label} has too many entries`);
-  let bytes = 0;
   const seen = new Set();
   return value.map((entry) => {
     if (!Array.isArray(entry) || entry.length !== 2 || typeof entry[0] !== "string" || typeof entry[1] !== "string") {
@@ -13,8 +7,6 @@ function normalizeEntries(value, label) {
     }
     if (seen.has(entry[0])) throw new Error(`Invalid ${label}`);
     seen.add(entry[0]);
-    bytes += encoder.encode(JSON.stringify([entry[0], entry[1]])).length;
-    if (bytes > MAX_STORAGE_BYTES) throw new Error(`${label} is too large`);
     return [entry[0], entry[1]];
   });
 }
