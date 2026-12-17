@@ -29,4 +29,8 @@ describe("server connection recovery", () => {
     await expect(new ApiClient("https://example.com").get("/me")).rejects.toMatchObject({ status: 401 });
     expect(fetchMock).toHaveBeenCalledOnce();
   });
+  it("explains storage quota errors with usage details", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({ message: "Storage quota exceeded", quotaBytes: 104857600, usedBytes: 100000000 }), { status: 413 })));
+    await expect(new ApiClient("https://example.com").post("/buckets", {})).rejects.toThrow("存储空间不足（已用 95.4 MiB / 总计 100.0 MiB），请删除不需要的已保存账号后重试。");
+  });
 });

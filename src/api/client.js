@@ -1,4 +1,5 @@
 import { requireOrigins, serverOrigins } from "../shared/permissions.js";
+import { formatBytes } from "../shared/ui.js";
 
 export class ApiError extends Error {
   constructor(status, message, body = null) {
@@ -72,6 +73,12 @@ export class ApiClient {
           ? `操作过于频繁，请在 ${Math.ceil(retryAfter)} 秒后重试。`
           : "操作过于频繁，请稍后重试。";
         throw new ApiError(response.status, message, body);
+      }
+      if (response.status === 413 && body?.message === "Storage quota exceeded") {
+        const quota = Number.isFinite(body.quotaBytes) ? formatBytes(body.quotaBytes) : null;
+        const used = Number.isFinite(body.usedBytes) ? formatBytes(body.usedBytes) : null;
+        const detail = [used && `已用 ${used}`, quota && `总计 ${quota}`].filter(Boolean).join(" / ");
+        throw new ApiError(response.status, `存储空间不足${detail ? `（${detail}）` : ""}，请删除不需要的已保存账号后重试。`, body);
       }
       const messages = { "Invalid backup key": "登录密钥无效，请检查是否复制完整，或是否已重置。", "Session expired or invalid": "登录已过期，请重新登录。", "Unauthorized": "请重新登录。" };
       const message = messages[body?.message] ?? (body && typeof body.message === "string" ? body.message : "请求失败，请稍后重试。");
